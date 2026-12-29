@@ -1,0 +1,49 @@
+TURCO RAFA & EMRE — V3 | ÁUDIOS E CADERNO INTEGRADO
+==================================================
+
+MANTÉM A VERSÃO ANTERIOR
+- As 24 aulas e os 566 flashcards originais foram preservados.
+- Caderno, cartões e progresso continuam no mesmo armazenamento local do endereço da aplicação.
+- O backup JSON também inclui os novos flashcards criados a partir do caderno.
+
+ANTES DE PUBLICAR
+1. Na versão instalada no celular: Progresso > Backup JSON. Guarde o arquivo fora do celular.
+2. No seu repositório GitHub Pages, substitua os arquivos do app pelo conteúdo DESTA pasta,
+   sem adicionar outro nível de subpasta. Preserve index.html na raiz de publicação.
+3. Publique o commit e abra o endereço HTTPS no navegador do celular com conexão.
+4. Atualize a página. Se a PWA estiver antiga, feche e reabra após a atualização do service worker.
+5. Verifique: caderno original, progresso, cartões da aula, aba Flashcards (áudio) e criação de cartão.
+6. Ative modo avião e teste novamente. Apostila, aulas, baralho e notas devem carregar offline.
+
+ÁUDIO — COMO FUNCIONA
+- 🔊 Ouvir em turco: tenta usar a voz turca (tr) instalada/disponível no sistema.
+- 🐢 Mais devagar: reduz a velocidade de reprodução da voz ou do áudio anexado.
+- 🎵 Anexar MP3: salva um áudio real para o cartão atual no aparelho (IndexedDB).
+- Aulas: tabelas com coluna 'Turco' recebem botões 🔊 ao lado das expressões.
+- IMPORTANTE: se não houver voz turca, o app NÃO usará voz portuguesa; exibirá aviso.
+- Algumas vozes por síntese podem precisar de internet mesmo com o app offline.
+- Para áudio genuinamente offline, ANEXE um arquivo de áudio turco ao cartão.
+- O pacote NÃO contém gravações MP3 profissionais, pois não foram geradas/validadas.
+- Áudios anexados são locais, não entram no backup JSON. Guarde os arquivos MP3 originais.
+
+CADERNO -> FLASHCARDS
+1. Abra a aba Caderno e selecione/crie uma anotação.
+2. Escreva 'Günaydın - Bom dia', por exemplo.
+3. Pressione 'Criar flashcard desta anotação'.
+4. Revise frente (turco), verso (português), observação de pronúncia e salve.
+5. Vá a Flashcards -> Meus cartões para estudar.
+6. Cartões criados entram no backup JSON e no agendamento simplificado de revisão.
+
+NOTAS E LIMITES
+- Esta versão NÃO implementa sincronização em nuvem nem FSRS completo.
+- Atualize sempre no mesmo endereço do site; mudar domínio/caminho pode separar os dados locais.
+- Não desinstale a PWA nem apague 'dados do site' sem garantir um backup.
+- Antes de confiar em pronúncias sintéticas, confira especialmente os sons ı, ö, ü e ğ.
+- No Chrome Android, a voz 'Turkish' pode ser disponibilizada pelo mecanismo de voz do Android.
+- A disponibilidade varia conforme Android, navegador e vozes instaladas.
+- API SpeechSynthesis é dependente do navegador; testes de voz precisam ser feitos no aparelho.
+
+TESTES REALIZADOS NA ENTREGA
+- JS: verificação estática de sintaxe com Node.
+- Pacote: verificação da presença dos arquivos do app e do PDF.
+- Não foi possível fazer teste de navegador completo neste ambiente; teste no aparelho é obrigatório.
