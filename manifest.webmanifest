@@ -1,13 +1,13 @@
 {
   "name": "Turco Rafa & Emre — Minha Jornada",
   "short_name": "Rafa & Emre",
-  "id": "./index.html",
-  "start_url": "./index.html",
+  "id": "./",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f7f6f2",
   "theme_color": "#115e57",
-  "description": "24 aulas, 566 cartões, caderno digital e revisões offline.",
+  "description": "Aulas, caderno e flashcards com login e sincronização em nuvem.",
   "lang": "pt-BR",
   "icons": [
     {
