@@ -1,0 +1,35 @@
+TURCO RAFA & EMRE — VERSÃO 2
+
+NOVIDADES
+- Meu Caderno com título, aula vinculada, notas livres, busca, autosave, exclusão e exportação TXT/PDF via impressão.
+- Backup JSON inclui notas, flashcards e progresso; restaure em Progresso > Importar backup.
+- PWA: ícones, manifesto, service worker e cache offline.
+- Navegação responsiva para celular.
+
+TESTE NO COMPUTADOR
+Extraia o ZIP COMPLETO numa pasta. Abra um terminal na pasta e execute:
+python -m http.server 8080
+Acesse http://localhost:8080. No Windows, pode ser py -m http.server 8080.
+O app anterior aberto via file:/// funciona no computador, mas não instala como PWA.
+
+INSTALAÇÃO NO CELULAR
+1) Hospede o conteúdo desta pasta em um endereço HTTPS confiável (pode ser uma hospedagem estática).
+2) Acesse o endereço HTTPS no Chrome Android e use o menu > Instalar app/Adicionar à tela inicial.
+3) No iPhone Safari, Compartilhar > Adicionar à Tela de Início.
+4) Abra o aplicativo uma vez com internet para permitir cache dos arquivos. Depois teste em modo avião.
+ATENÇÃO: PDFs, aulas e baralho ficarão públicos se o endereço escolhido for público. Não publique anotações pessoais: elas não fazem parte dos arquivos hospedados, pois ficam somente no aparelho.
+
+DADOS E SEGURANÇA
+As anotações ficam no localStorage do navegador e NÃO sincronizam automaticamente entre computador e celular.
+Antes de trocar de aparelho ou limpar dados, use Progresso > Backup JSON.
+O backup importado SUBSTITUI o progresso do aparelho de destino.
+Para exportar uma anotação como PDF: abra Meu Caderno > selecione a anotação > Salvar anotação em PDF > no diálogo de impressão escolha Salvar como PDF.
+
+STATUS
+A instalação offline após hospedagem HTTPS está preparada, mas não foi testada no aparelho físico.
+Ainda não é APK, nem tem áudios gravados. O conteúdo original foi preservado.
+
+IMPORTANTE NA ATUALIZACAO DA V1 PARA V2
+Antes de mudar de pasta, abra a versão anterior > Progresso > Backup JSON.
+Na nova versão, abra Progresso > Importar backup. Assim mantém a sessão 1/120 e revisões.
+Não presuma migração automática se mudar o endereço local ou o navegador.

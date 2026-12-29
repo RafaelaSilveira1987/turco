@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="rgb(46, 139, 120)"/><stop offset="1" stop-color="rgb(72, 102, 190)"/></linearGradient></defs>
+<rect width="1200" height="675" fill="url(#g)"/>
+<circle cx="1050" cy="90" r="180" fill="rgba(255,255,255,0.14)"/>
+<circle cx="90" cy="600" r="150" fill="rgba(255,255,255,0.10)"/>
+<text x="600" y="250" font-size="170" text-anchor="middle">👨‍👩‍👧</text>
+<text x="600" y="390" font-family="sans-serif" font-size="44" font-weight="bold" fill="#ffffff" text-anchor="middle">Aula 03</text>
+<text x="600" y="465" font-family="sans-serif" font-size="52" font-weight="bold" fill="#ffffff" text-anchor="middle">Família, pessoas e &#x27;meu/seu&#x27;</text>
+<text x="600" y="560" font-family="sans-serif" font-size="40" fill="rgba(255,255,255,0.92)" text-anchor="middle">anne · baba · kız kardeş · erkek kardeş</text>
+</svg>

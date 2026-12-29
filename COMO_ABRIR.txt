@@ -1,0 +1,22 @@
+TURCO RAFA & EMRE — PROTÓTIPO OFFLINE (PWA)
+
+O que já funciona:
+- 24 aulas originais e apostila em PDF
+- 566 cartões de estudo com virar cartão e revisão simples por intervalos
+- marcar/desmarcar 120 sessões
+- progresso guardado no navegador
+- exportar CSV para Excel e backup JSON
+
+PARA TESTAR NO COMPUTADOR
+1. Extraia todo este ZIP em uma pasta.
+2. Abra terminal nessa pasta.
+3. Se tiver Python instalado, execute: python -m http.server 8080
+4. No navegador, abra: http://localhost:8080
+5. A partir daí, funciona offline depois do carregamento inicial no mesmo navegador (service worker).
+
+ATENÇÃO: Abrir index.html por duplo clique (file://) pode exibir o app, mas não habilita o armazenamento offline instalável da PWA.
+Para instalar no Android, será preciso publicar a PWA em HTTPS ou empacotar o app com Capacitor. A PWA deste ZIP é uma PRIMEIRA VERSÃO LOCAL, não um APK.
+
+O leitor de aulas é simplificado, e as transcrições de pronúncia originais devem ser revisadas antes de produzir áudios definitivos. Não contém gravações ainda.
+O backup JSON salva seus dados de progresso e revisões; restaure em Progresso > Importar backup.
+Não apague os dados do navegador sem fazer backup.
