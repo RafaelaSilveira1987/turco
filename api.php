@@ -7,6 +7,7 @@ $uri=parse_url($_SERVER['REQUEST_URI']??'',PHP_URL_PATH);
 if ($uri==='/api/logout' && $_SERVER['REQUEST_METHOD']==='POST') {
  csrf();$_SESSION=[];session_regenerate_id(true);session_destroy();json_out(['ok'=>true]);
 }
+if ($uri==='/api/audio') {require __DIR__.'/audio.php';exit;}
 if ($uri!=='/api/state') json_out(['error'=>'Rota não encontrada'],404);
 if ($_SERVER['REQUEST_METHOD']==='GET') {
  try{$s=db()->prepare('SELECT state,revision FROM user_progress WHERE user_id=:u');$s->execute(['u'=>$userId]);$r=$s->fetch(PDO::FETCH_ASSOC);json_out(['state'=>$r?json_decode($r['state'],true):new stdClass(),'revision'=>$r?(int)$r['revision']:0]);}catch(Throwable $e){error_log($e->getMessage());json_out(['error'=>'Indisponível'],503);}

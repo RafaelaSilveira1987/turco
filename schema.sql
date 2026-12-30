@@ -20,4 +20,14 @@ CREATE TABLE IF NOT EXISTS login_attempts (
  attempted_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS login_attempts_window ON login_attempts (username,ip_hash,attempted_at DESC);
+CREATE TABLE IF NOT EXISTS user_audio (
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  card_id VARCHAR(120) NOT NULL,
+  payload BYTEA NOT NULL,
+  size_bytes INTEGER NOT NULL CHECK(size_bytes BETWEEN 128 AND 8388608),
+  original_name VARCHAR(180) NOT NULL DEFAULT 'audio.mp3',
+  uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (user_id,card_id)
+);
+CREATE INDEX IF NOT EXISTS idx_user_audio_uploaded ON user_audio(user_id,uploaded_at DESC);
 COMMIT;
