@@ -1,3 +1,11 @@
+# V4.1 — Correção crítica de persistência após importar backup
+
+**Causa identificada no código:** a V4 mostrava o conteúdo importado antes de o servidor confirmar a gravação. Falhas HTTP (por exemplo 422/409/503) podiam deixar o progresso apenas na memória da aba.
+
+**Correção:** a importação agora aguarda a confirmação do PostgreSQL, informa o erro HTTP quando houver falha, identifica revisão gravada e serializa o salvamento. Arquivos MP3 não fazem parte do JSON e continuam apenas no IndexedDB local; NÃO são migrados por este pacote.
+
+**Implantação segura:** faça backup do repositório e do banco `postgres-turco`; atualize os arquivos da V4 do repositório `turco` para esta V4.1; mantenha as variáveis existentes e execute deploy somente no `turkish-web`. Não recrie usuários nem tabelas. Em seguida, efetue login, importe o backup, aguarde mensagem confirmando gravação e recarregue a página para validar. Caso falhe, anote o código HTTP mostrado (sem revelar senhas), mantenha o JSON original e não recarregue antes de exportar o estado na aba.
+
 # Turco Rafa & Emre — V4 (VPS / PostgreSQL / login)
 
 ## O que está implementado
@@ -35,7 +43,7 @@ CREATE DATABASE turco_rafa_emre OWNER turco_app;
 Conecte-se agora **ao banco `turco_rafa_emre` como `turco_app`** e execute `schema.sql` (nunca no banco `rs_english`). Exemplo CLI:
 
 ```sh
-psql -h rs-english_postgres -U turco_app -d turco_rafa_emre -f schema.sql
+psql -h rs-english_postgres-turco -U turco_app -d turco_rafa_emre -f schema.sql
 ```
 
 Confira as tabelas `users`, `user_progress`, `login_attempts` no banco novo. Essas tabelas não são necessárias no inglês.
@@ -47,7 +55,7 @@ No GitHub, faça upload **dos arquivos desta pasta na raiz** do repositório de 
 Nas variáveis do serviço (EasyPanel → Ambiente), defina separadamente:
 
 ```ini
-DB_HOST=rs-english_postgres
+DB_HOST=rs-english_postgres-turco
 DB_PORT=5432
 DB_NAME=turco_rafa_emre
 DB_USER=turco_app
