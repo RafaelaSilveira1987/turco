@@ -35,3 +35,17 @@ body.print-note #printArea{display:block}#printArea{display:none}
 @keyframes toast-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:680px){.toast-region{left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);width:auto}.app-dialog{padding:20px}.dialog-actions button{flex:1}}
 @media(prefers-reduced-motion:reduce){.app-toast{animation:none}}
+
+/* V4.4 — laboratório de pronúncia, responsivo e privado */
+.practice-entry{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.practice-panel{margin-top:18px;padding:20px;background:#f2faf5;border:1px solid #b6dbcb;border-radius:16px}
+.practice-panel h3{margin:4px 0 7px;font-size:20px}.practice-panel h4{margin:0 0 8px;font-size:16px}
+.practice-target{font-weight:750;font-size:clamp(22px,5vw,31px);color:#115e57;margin:12px 0 5px;overflow-wrap:anywhere}
+.practice-panel button:disabled{opacity:.48;cursor:not-allowed}
+.practice-divider{border-top:1px solid #c6ddd3;margin:18px 0}
+.practice-comparison{margin-top:12px}.practice-compare-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.practice-compare-grid>div{background:white;border:1px solid var(--line);padding:12px;border-radius:11px;min-width:0}
+.practice-compare-grid strong{display:block;margin-top:5px;overflow-wrap:anywhere;font-size:17px}
+.practice-compare-grid small{display:block;font-size:11px}.practice-ok{color:#136e52;font-weight:650}.practice-tip{color:#7d5936;font-weight:550}
+.library-row{gap:10px}.library-row .btnrow{margin-top:0;flex-wrap:nowrap}.library-row button{min-height:42px}
+@media(max-width:680px){.practice-panel{padding:14px}.practice-compare-grid{grid-template-columns:1fr}.library-row{align-items:flex-start;flex-direction:column}.library-row .btnrow{width:100%}.library-row button{flex:1}}

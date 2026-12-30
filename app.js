@@ -1,5 +1,5 @@
 // V4: estado carregado do PostgreSQL pela sessão autenticada.
-let state=window.__INIT__?.state || {};state.sessions=state.sessions||{};state.cards=state.cards||{};state.minutes=state.minutes||{};state.notes=state.notes||{};state.notebook=state.notebook||{};state.customCards=state.customCards||{};const ALL_CARDS=[...CARDS,...Object.values(state.customCards)];let tab='hoje',selectedLesson=0,selectedCard=null,flip=false,filterLesson='1';const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));function save(){updateCount();scheduleServerSave()}function updateCount(){document.getElementById('doneCount').textContent=Object.keys(state.sessions).filter(k=>state.sessions[k]).length+'/120'}function completedLesson(n){return [1,2,3,4,5].filter(d=>state.sessions[(n-1)*5+d]).length}function cardDue(c){let x=state.cards[c.id];return !x||!x.due||x.due<=Date.now()}function dueCards(){return ALL_CARDS.filter(c=>(filterLesson==='all'||(filterLesson==='custom'?String(c.id).startsWith('note-'):c.aula==+filterLesson))&&cardDue(c))}function md(src){let lines=src.split('\n');let out='',list=null,inTable=false;function close(){if(list){out+='</'+list+'>';list=null}if(inTable){out+='</table>';inTable=false}}for(let line of lines){let t=line.trim();if(!t){close();continue}if(/^!\[.*?\]\((.*?)\)/.test(t)){let path=t.match(/\((.*?)\)/)[1].replace('../imagens/','imagens/');out+='<img loading="lazy" src="'+esc(path)+'">';continue}if(t.startsWith('|')&&t.endsWith('|')){if(/^\|[\s|:-]+\|$/.test(t))continue;if(!inTable){close();out+='<table>';inTable=true}out+='<tr>'+t.slice(1,-1).split('|').map(x=>'<td>'+inline(x.trim())+'</td>').join('')+'</tr>';continue}if(inTable){out+='</table>';inTable=false}let h=t.match(/^(#{1,4})\s+(.*)/);if(h){close();out+='<h'+h[1].length+'>'+inline(h[2])+'</h'+h[1].length+'>';continue}if(t.startsWith('>')){close();out+='<blockquote>'+inline(t.slice(1).trim())+'</blockquote>';continue}let islist=t.match(/^(?:[-*]|\d+\.)\s+(.*)/);if(islist){let next=/^\d+\./.test(t)?'ol':'ul';if(list!==next){close();out+='<'+next+'>';list=next}out+='<li>'+inline(islist[1])+'</li>';continue}close();out+='<p>'+inline(t)+'</p>'}close();return out}function inline(x){return esc(x).replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\*(.*?)\*/g,'<em>$1</em>').replace(/`(.*?)`/g,'<code>$1</code>')}function go(t){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));render()}function today(){let next=0;for(let i=1;i<=120;i++)if(!state.sessions[i]){next=i;break}let l=next?Math.ceil(next/5):24,d=next?(next-1)%5+1:5;return `<section class="grid"><div class="panel"><small>PRÓXIMA SESSÃO</small><h2>Aula ${String(l).padStart(2,'0')} · Dia ${d}</h2><p>${esc(LESSONS[l-1].title.split('—').slice(1).join('—').trim())}</p><p class="muted">20 minutos: 4 revisão · 5 novo · 6 exercícios · 5 conversação.</p><div class="btnrow"><button class="primary" onclick="openLesson(${l})">Abrir a aula</button><button class="secondary" onclick="complete(${next})">Marcar sessão concluída</button></div></div><div class="panel"><small>BARALHO DA SEMANA</small><h2>${ALL_CARDS.filter(c=>c.aula===l).length} cartões</h2><p>${ALL_CARDS.filter(c=>c.aula===l&&cardDue(c)).length} para estudar ou revisar.</p><div class="btnrow"><button class="primary" onclick="startCards('${l}')">Estudar cartões</button></div></div></section><section class="panel"><h3>Meu material</h3><p>Consulte a apostila original enquanto pratica por aqui.</p><div class="btnrow"><a class="secondary" href="apostila.pdf" target="_blank" style="text-decoration:none">📖 Abrir PDF</a><button class="secondary" onclick="go('caderno')">📓 Meu caderno</button><button class="secondary" onclick="go('progresso')">Ver progresso</button><button class="secondary" id="installAction" onclick="installApp()">📲 Instalar no celular</button></div></section>`}function lessonsScreen(){return `<section class="panel"><h2>Minhas 24 aulas</h2><p class="muted">Cada aula contém 5 sessões de 20 minutos.</p>${LESSONS.map(l=>`<div class="lessonrow"><div><strong>${esc(l.title)}</strong><small>${completedLesson(l.id)}/5 sessões concluídas</small><div class="progress"><div style="width:${completedLesson(l.id)*20}%"></div></div></div><button class="secondary" onclick="openLesson(${l.id})">Abrir</button></div>`).join('')}</section>`}function openLesson(n){selectedLesson=n;tab='aulas';document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));render()}function lessonDetail(){let l=LESSONS[selectedLesson-1];return `<section class="panel"><button class="secondary" onclick="selectedLesson=0;render()">← Voltar à lista</button><h2>${esc(l.title)}</h2><div class="rowfield">${Array.from({length:5},(_,i)=>{let s=(l.id-1)*5+i+1;return `<button class="${state.sessions[s]?'primary':'secondary'}" onclick="complete(${s})">Dia ${i+1} ${state.sessions[s]?'✓':'○'}</button>`}).join('')}</div><p><small>Toque em um dia para marcar/desmarcar sua sessão.</small></p><div class="btnrow"><button class="secondary" onclick="newNote(${l.id})">📓 Anotar nesta aula</button></div><div class="lesson-html">${md(l.markdown)}</div></section>`}function startCards(n){filterLesson=String(n);selectedCard=null;flip=false;go('cards')}function getCard(){let pool=dueCards();if(!pool.length)return null;if(selectedCard&&pool.find(c=>c.id===selectedCard))return pool.find(c=>c.id===selectedCard);selectedCard=pool[0].id;return pool[0]}function rating(n){let c=getCard();if(!c)return;let r=state.cards[c.id]||{step:0};r.step=n===0?0:Math.max(1,(r.step||0)+(n===3?2:n===2?1:0));let offsets=[1/144,1,3,7,14,30,60];let days=n===0?1/144:n===1?1:offsets[Math.min(r.step,offsets.length-1)];r.due=Date.now()+days*86400000;r.last=Date.now();r.reviews=(r.reviews||0)+1;state.cards[c.id]=r;selectedCard=null;flip=false;save();render()}function cardsScreen(){let c=getCard(),all=ALL_CARDS.filter(x=>filterLesson==='all'||(filterLesson==='custom'?String(x.id).startsWith('note-'):x.aula==+filterLesson));return `<section class="panel"><div class="barline"><h2>Flashcards</h2><span class="muted">${dueCards().length} pendentes / ${all.length}</span></div><div class="rowfield"><label>Filtrar:</label><select onchange="filterLesson=this.value;selectedCard=null;flip=false;render()"><option value="all" ${filterLesson==='all'?'selected':''}>Todas as aulas</option><option value="custom" ${filterLesson==='custom'?'selected':''}>Meus cartões</option>${LESSONS.map(l=>`<option value="${l.id}" ${filterLesson==l.id?'selected':''}>Aula ${l.id}</option>`).join('')}</select></div><p class="muted">Toque no cartão para virar. Relembre antes de ver a resposta.</p><div class="btnrow audio-controls"><button class="secondary" onclick="playCardAudio()">🔊 Ouvir em turco</button><button class="secondary" onclick="playCardAudio(true)">🐢 Mais devagar</button><label class="secondary audio-upload">🎵 Enviar MP3 à VPS<input type="file" accept=".mp3,audio/mpeg,audio/mp3" style="display:none" onchange="attachCardAudio(this.files[0]);this.value=''"></label><button class="secondary" onclick="removeCardAudio()">🗑 Remover MP3</button><button class="secondary" onclick="migrateLocalAudios()">☁ Migrar áudios antigos</button></div><p id="audioStatus" class="note-help" role="status">Os MP3s ficam no PostgreSQL e são acessíveis na sua conta. Limite: 8 MB por arquivo.</p>${c?`<div class="cardface" onclick="flip=!flip;render()"><span>${flip?'RESPOSTA':'PERGUNTA'}</span><strong>${esc(flip?c.verso:c.frente)}</strong>${flip?`<em>Pronúncia de referência: ${esc(c.pronuncia)}</em>`:''}<span>↻ Toque para virar</span></div>${flip?`<div class="rating"><button onclick="rating(0)">Errei</button><button onclick="rating(1)">Difícil</button><button onclick="rating(2)">Acertei</button><button onclick="rating(3)">Fácil</button></div>`:`<div class="btnrow"><button class="primary" onclick="flip=true;render()">Mostrar resposta</button></div>`}`:`<div class="panel" style="text-align:center"><h3>🎉 Tudo revisado!</h3><p>Sem cartões vencidos neste filtro. Volte na próxima revisão.</p></div>`}<p class="muted">A pronúncia aproximada foi importada do material original e deve ser conferida com áudio turco nativo antes de usá-la como referência definitiva.</p></section>`}function progressScreen(){let count=Object.keys(state.sessions).filter(k=>state.sessions[k]).length,rev=Object.keys(state.cards).length;return `<section class="grid"><div class="panel"><small>SESSÕES</small><h2>${count} / 120</h2><div class="progress"><div style="width:${100*count/120}%"></div></div></div><div class="panel"><small>CARTÕES PRATICADOS</small><h2>${rev} / ${ALL_CARDS.length}</h2><div class="progress"><div style="width:${100*rev/ALL_CARDS.length}%"></div></div></div></section><section class="panel"><h3>Backup e planilha</h3><p>Baixe seu histórico em CSV, abra no Excel ou faça backup JSON para recuperar neste aplicativo.</p><div class="btnrow"><button class="primary" onclick="exportCSV()">Exportar CSV (Excel)</button><button class="secondary" onclick="exportJSON()">Backup JSON</button><label class="secondary" style="cursor:pointer">Importar backup<input type="file" accept=".json" style="display:none" onchange="importBackup(this.files[0])"></label></div></section><section class="panel"><h3>Registro de estudos</h3><p class="muted">Sessões concluídas por semana/aula.</p>${LESSONS.map(l=>`<div class="lessonrow"><span>Aula ${l.id}: ${esc(l.title.replace(/^Aula \d+ — /,''))}</span><strong>${completedLesson(l.id)}/5</strong></div>`).join('')}</section>`}function complete(n){state.sessions[n]=!state.sessions[n];save();render()}function download(filename,text,type){let blob=new Blob([text],{type});let u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),500)}function exportCSV(){let rows=[['Sessão','Aula','Dia','Tema','Concluída']];for(let i=1;i<=120;i++){let l=Math.ceil(i/5);rows.push([i,l,(i-1)%5+1,LESSONS[l-1].title,state.sessions[i]?'Sim':'Não'])}download('progresso_turco_rafa_emre.csv','\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(';')).join('\r\n'),'text/csv;charset=utf-8')}function exportJSON(){download('backup_turco_rafa_emre.json',JSON.stringify({version:3,date:new Date().toISOString(),state},null,2),'application/json')}async function importBackup(file){
+let state=window.__INIT__?.state || {};state.sessions=state.sessions||{};state.cards=state.cards||{};state.minutes=state.minutes||{};state.notes=state.notes||{};state.notebook=state.notebook||{};state.customCards=state.customCards||{};const ALL_CARDS=[...CARDS,...Object.values(state.customCards)];let tab='hoje',selectedLesson=0,selectedCard=null,flip=false,filterLesson='1';const esc=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));function save(){updateCount();scheduleServerSave()}function updateCount(){document.getElementById('doneCount').textContent=Object.keys(state.sessions).filter(k=>state.sessions[k]).length+'/120'}function completedLesson(n){return [1,2,3,4,5].filter(d=>state.sessions[(n-1)*5+d]).length}function cardDue(c){let x=state.cards[c.id];return !x||!x.due||x.due<=Date.now()}function dueCards(){return ALL_CARDS.filter(c=>(filterLesson==='all'||(filterLesson==='custom'?String(c.id).startsWith('note-'):c.aula==+filterLesson))&&cardDue(c))}function md(src){let lines=src.split('\n');let out='',list=null,inTable=false;function close(){if(list){out+='</'+list+'>';list=null}if(inTable){out+='</table>';inTable=false}}for(let line of lines){let t=line.trim();if(!t){close();continue}if(/^!\[.*?\]\((.*?)\)/.test(t)){let path=t.match(/\((.*?)\)/)[1].replace('../imagens/','imagens/');out+='<img loading="lazy" src="'+esc(path)+'">';continue}if(t.startsWith('|')&&t.endsWith('|')){if(/^\|[\s|:-]+\|$/.test(t))continue;if(!inTable){close();out+='<table>';inTable=true}out+='<tr>'+t.slice(1,-1).split('|').map(x=>'<td>'+inline(x.trim())+'</td>').join('')+'</tr>';continue}if(inTable){out+='</table>';inTable=false}let h=t.match(/^(#{1,4})\s+(.*)/);if(h){close();out+='<h'+h[1].length+'>'+inline(h[2])+'</h'+h[1].length+'>';continue}if(t.startsWith('>')){close();out+='<blockquote>'+inline(t.slice(1).trim())+'</blockquote>';continue}let islist=t.match(/^(?:[-*]|\d+\.)\s+(.*)/);if(islist){let next=/^\d+\./.test(t)?'ol':'ul';if(list!==next){close();out+='<'+next+'>';list=next}out+='<li>'+inline(islist[1])+'</li>';continue}close();out+='<p>'+inline(t)+'</p>'}close();return out}function inline(x){return esc(x).replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>').replace(/\*(.*?)\*/g,'<em>$1</em>').replace(/`(.*?)`/g,'<code>$1</code>')}function go(t){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));render()}function today(){let next=0;for(let i=1;i<=120;i++)if(!state.sessions[i]){next=i;break}let l=next?Math.ceil(next/5):24,d=next?(next-1)%5+1:5;return `<section class="grid"><div class="panel"><small>PRÓXIMA SESSÃO</small><h2>Aula ${String(l).padStart(2,'0')} · Dia ${d}</h2><p>${esc(LESSONS[l-1].title.split('—').slice(1).join('—').trim())}</p><p class="muted">20 minutos: 4 revisão · 5 novo · 6 exercícios · 5 conversação.</p><div class="btnrow"><button class="primary" onclick="openLesson(${l})">Abrir a aula</button><button class="secondary" onclick="complete(${next})">Marcar sessão concluída</button></div></div><div class="panel"><small>BARALHO DA SEMANA</small><h2>${ALL_CARDS.filter(c=>c.aula===l).length} cartões</h2><p>${ALL_CARDS.filter(c=>c.aula===l&&cardDue(c)).length} para estudar ou revisar.</p><div class="btnrow"><button class="primary" onclick="startCards('${l}')">Estudar cartões</button></div></div></section><section class="panel"><h3>Meu material</h3><p>Consulte a apostila original enquanto pratica por aqui.</p><div class="btnrow"><a class="secondary" href="apostila.pdf" target="_blank" style="text-decoration:none">📖 Abrir PDF</a><button class="secondary" onclick="go('caderno')">📓 Meu caderno</button><button class="secondary" onclick="go('progresso')">Ver progresso</button><button class="secondary" id="installAction" onclick="installApp()">📲 Instalar no celular</button></div></section>`}function lessonsScreen(){return `<section class="panel"><h2>Minhas 24 aulas</h2><p class="muted">Cada aula contém 5 sessões de 20 minutos.</p>${LESSONS.map(l=>`<div class="lessonrow"><div><strong>${esc(l.title)}</strong><small>${completedLesson(l.id)}/5 sessões concluídas</small><div class="progress"><div style="width:${completedLesson(l.id)*20}%"></div></div></div><button class="secondary" onclick="openLesson(${l.id})">Abrir</button></div>`).join('')}</section>`}function openLesson(n){selectedLesson=n;tab='aulas';document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));render()}function lessonDetail(){let l=LESSONS[selectedLesson-1];return `<section class="panel"><button class="secondary" onclick="selectedLesson=0;render()">← Voltar à lista</button><h2>${esc(l.title)}</h2><div class="rowfield">${Array.from({length:5},(_,i)=>{let s=(l.id-1)*5+i+1;return `<button class="${state.sessions[s]?'primary':'secondary'}" onclick="complete(${s})">Dia ${i+1} ${state.sessions[s]?'✓':'○'}</button>`}).join('')}</div><p><small>Toque em um dia para marcar/desmarcar sua sessão.</small></p><div class="btnrow"><button class="secondary" onclick="newNote(${l.id})">📓 Anotar nesta aula</button></div><div class="lesson-html">${md(l.markdown)}</div></section>`}function startCards(n){filterLesson=String(n);selectedCard=null;flip=false;go('cards')}function getCard(){let pool=dueCards();if(!pool.length)return null;if(selectedCard&&pool.find(c=>c.id===selectedCard))return pool.find(c=>c.id===selectedCard);selectedCard=pool[0].id;return pool[0]}function rating(n){let c=getCard();if(!c)return;let r=state.cards[c.id]||{step:0};r.step=n===0?0:Math.max(1,(r.step||0)+(n===3?2:n===2?1:0));let offsets=[1/144,1,3,7,14,30,60];let days=n===0?1/144:n===1?1:offsets[Math.min(r.step,offsets.length-1)];r.due=Date.now()+days*86400000;r.last=Date.now();r.reviews=(r.reviews||0)+1;state.cards[c.id]=r;selectedCard=null;flip=false;save();render()}function cardsScreen(){let c=getCard(),all=ALL_CARDS.filter(x=>filterLesson==='all'||(filterLesson==='custom'?String(x.id).startsWith('note-'):x.aula==+filterLesson));return `<section class="panel"><div class="barline"><h2>Flashcards</h2><span class="muted">${dueCards().length} pendentes / ${all.length}</span></div><div class="rowfield"><label>Filtrar:</label><select onchange="filterLesson=this.value;selectedCard=null;flip=false;render()"><option value="all" ${filterLesson==='all'?'selected':''}>Todas as aulas</option><option value="custom" ${filterLesson==='custom'?'selected':''}>Meus cartões</option>${LESSONS.map(l=>`<option value="${l.id}" ${filterLesson==l.id?'selected':''}>Aula ${l.id}</option>`).join('')}</select></div><p class="muted">Toque no cartão para virar. Relembre antes de ver a resposta.</p><div class="btnrow audio-controls"><button class="secondary" onclick="playCardAudio()">🔊 Ouvir em turco</button><button class="secondary" onclick="playCardAudio(true)">🐢 Mais devagar</button><label class="secondary audio-upload">🎵 Enviar MP3 à VPS<input type="file" accept=".mp3,audio/mpeg,audio/mp3" style="display:none" onchange="attachCardAudio(this.files[0]);this.value=''"></label><button class="secondary" onclick="removeCardAudio()">🗑 Remover MP3</button><button class="secondary" onclick="migrateLocalAudios()">☁ Migrar áudios antigos</button></div><p id="audioStatus" class="note-help" role="status">Os MP3s ficam no PostgreSQL e são acessíveis na sua conta. Limite: 8 MB por arquivo.</p>${c?`<div class="cardface" onclick="flip=!flip;render()"><span>${flip?'RESPOSTA':'PERGUNTA'}</span><strong>${esc(flip?c.verso:c.frente)}</strong>${flip?`<em>Pronúncia de referência: ${esc(c.pronuncia)}</em>`:''}<span>↻ Toque para virar</span></div>${flip?`<div class="rating"><button onclick="rating(0)">Errei</button><button onclick="rating(1)">Difícil</button><button onclick="rating(2)">Acertei</button><button onclick="rating(3)">Fácil</button></div>`:`<div class="btnrow"><button class="primary" onclick="flip=true;render()">Mostrar resposta</button></div>`}`:`<div class="panel" style="text-align:center"><h3>🎉 Tudo revisado!</h3><p>Sem cartões vencidos neste filtro. Volte na próxima revisão.</p></div>`}<p class="muted">A pronúncia aproximada foi importada do material original e deve ser conferida com áudio turco nativo antes de usá-la como referência definitiva.</p>${practiceWidget(c)}</section>`}function progressScreen(){let count=Object.keys(state.sessions).filter(k=>state.sessions[k]).length,rev=Object.keys(state.cards).length;return `<section class="grid"><div class="panel"><small>SESSÕES</small><h2>${count} / 120</h2><div class="progress"><div style="width:${100*count/120}%"></div></div></div><div class="panel"><small>CARTÕES PRATICADOS</small><h2>${rev} / ${ALL_CARDS.length}</h2><div class="progress"><div style="width:${100*rev/ALL_CARDS.length}%"></div></div></div></section><section class="panel"><h3>Backup e planilha</h3><p>Baixe seu histórico em CSV, abra no Excel ou faça backup JSON para recuperar neste aplicativo.</p><div class="btnrow"><button class="primary" onclick="exportCSV()">Exportar CSV (Excel)</button><button class="secondary" onclick="exportJSON()">Backup JSON</button><label class="secondary" style="cursor:pointer">Importar backup<input type="file" accept=".json" style="display:none" onchange="importBackup(this.files[0])"></label></div></section><section class="panel"><h3>Registro de estudos</h3><p class="muted">Sessões concluídas por semana/aula.</p>${LESSONS.map(l=>`<div class="lessonrow"><span>Aula ${l.id}: ${esc(l.title.replace(/^Aula \d+ — /,''))}</span><strong>${completedLesson(l.id)}/5</strong></div>`).join('')}</section>`}function complete(n){state.sessions[n]=!state.sessions[n];save();render()}function download(filename,text,type){let blob=new Blob([text],{type});let u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(u),500)}function exportCSV(){let rows=[['Sessão','Aula','Dia','Tema','Concluída']];for(let i=1;i<=120;i++){let l=Math.ceil(i/5);rows.push([i,l,(i-1)%5+1,LESSONS[l-1].title,state.sessions[i]?'Sim':'Não'])}download('progresso_turco_rafa_emre.csv','\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replaceAll('"','""')+'"').join(';')).join('\r\n'),'text/csv;charset=utf-8')}function exportJSON(){download('backup_turco_rafa_emre.json',JSON.stringify({version:3,date:new Date().toISOString(),state},null,2),'application/json')}async function importBackup(file){
  if(!file)return;
  let backup;
  try{
@@ -26,7 +26,7 @@ let state=window.__INIT__?.state || {};state.sessions=state.sessions||{};state.c
  }catch(e){
   notify('Servidor NÃO confirmou a importação ('+e.message+'). Não atualize: exporte o estado atual e guarde seu JSON.','error',true);
  }
-}function render(){document.getElementById('screen').innerHTML=tab==='hoje'?today():tab==='aulas'?(selectedLesson?lessonDetail():lessonsScreen()):tab==='cards'?cardsScreen():tab==='caderno'?notebookScreen():progressScreen();updateCount()}document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='aulas')selectedLesson=0;go(b.dataset.tab)}));// V4 online: desregistrar o worker antigo para impedir dados privados em cache.
+}function render(){document.getElementById('screen').innerHTML=tab==='hoje'?today():tab==='aulas'?(selectedLesson?lessonDetail():lessonsScreen()):tab==='cards'?cardsScreen():tab==='biblioteca'?libraryScreen():tab==='caderno'?notebookScreen():progressScreen();updateCount()}document.querySelectorAll('#tabs button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tab==='aulas')selectedLesson=0;go(b.dataset.tab)}));// V4 online: desregistrar o worker antigo para impedir dados privados em cache.
 if('serviceWorker' in navigator){navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{});caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('turco-rafa-emre-')).map(k=>caches.delete(k)))).catch(()=>{})}render();
 // Caderno sincronizado com PostgreSQL por usuario.
 let activeNoteId=null, notebookQuery='', installPrompt=null;
@@ -226,4 +226,160 @@ function confirmAction(message,{title='Confirmar ação',confirmText='Confirmar'
   actions.append(cancel,yes);dialog.append(heading,body,actions);overlay.append(dialog);root.append(overlay);
   document.addEventListener('keydown',keyHandler,true);cancel.focus();
  });
+}
+
+
+// V4.4 — biblioteca privada de MP3s e laboratório de pronúncia.
+// Gravações de treino são temporárias no dispositivo; nunca são enviadas à VPS.
+// Reconhecimento de fala (quando disponível) é opcional, separado e pode usar servidores do navegador.
+let practiceOpen=false,practiceCardId=null,practiceBlob=null,practiceUrl=null;
+let practiceRecorder=null,practiceStream=null,practiceTimer=null,practiceRecognition=null;
+let practiceTranscription='',practiceSpeechError='',practiceRecording=false;
+function practiceTarget(){return ALL_CARDS.find(c=>String(c.id)===String(practiceCardId))||null;}
+function releasePracticeStream(){
+ if(practiceTimer){clearTimeout(practiceTimer);practiceTimer=null;}
+ if(practiceStream){practiceStream.getTracks().forEach(t=>t.stop());practiceStream=null;}
+}
+function clearPracticeAudio(){
+ if(practiceRecorder && practiceRecorder.state==='recording'){
+  try{practiceRecorder.ondataavailable=null;practiceRecorder.onstop=null;practiceRecorder.stop()}catch(_e){}
+ }
+ practiceRecorder=null;releasePracticeStream();practiceRecording=false;
+ if(practiceUrl){URL.revokeObjectURL(practiceUrl);practiceUrl=null;}
+ practiceBlob=null;practiceTranscription='';practiceSpeechError='';
+ if(practiceRecognition){try{practiceRecognition.abort()}catch(_e){}practiceRecognition=null;}
+}
+function openPractice(id){
+ if(!id){const c=getCard();if(!c){notify('Escolha primeiro um cartão.','info');return;}id=c.id;}
+ if(String(practiceCardId)!==String(id))clearPracticeAudio();
+ practiceCardId=String(id);practiceOpen=true;render();
+ document.getElementById('practicePanel')?.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
+function closePractice(){
+ // Manter o áudio na memória enquanto o cartão for o mesmo; soltar o microfone imediatamente.
+ if(practiceRecorder?.state==='recording')stopPracticeRecording();
+ practiceOpen=false;render();
+}
+function practiceWidget(card){
+ if(!card)return '';
+ const chosen=practiceOpen&&String(practiceCardId)===String(card.id);
+ if(!chosen)return `<div class="practice-entry"><button class="secondary" onclick="openPractice('${esc(card.id)}')">🎙️ Treinar minha pronúncia</button></div>`;
+ const target=turkishText(card);
+ const hasMic=('mediaDevices' in navigator)&&!!navigator.mediaDevices?.getUserMedia&&('MediaRecorder' in window);
+ const hasRec=!!practiceBlob;
+ return `<section class="practice-panel" id="practicePanel" aria-label="Laboratório de pronúncia">
+ <div class="barline"><div><small>LABORATÓRIO DE PRONÚNCIA</small><h3>Escute, grave e compare</h3></div><button class="secondary" onclick="closePractice()">Fechar</button></div>
+ <p class="practice-target" lang="tr">${esc(target)}</p>
+ <p class="muted">Ouça a referência turca, grave sua tentativa e escute as duas versões. O microfone só é ativado quando você tocar em Gravar.</p>
+ <div class="btnrow"><button class="secondary" onclick="playCardById('${esc(card.id)}')">🔊 Ouvir referência</button><button class="secondary" onclick="playCardById('${esc(card.id)}',true)">🐢 Referência lenta</button></div>
+ <div class="practice-divider"></div>
+ <div class="btnrow"><button class="${practiceRecording?'danger':'primary'}" id="recordToggle" onclick="${practiceRecording?'stopPracticeRecording()':'startPracticeRecording()'}" ${!hasMic?'disabled':''}>${practiceRecording?'⏹ Parar gravação':'🎙️ Gravar minha voz'}</button>
+ <button class="secondary" ${hasRec?'':'disabled'} onclick="playPracticeAudio()">▶ Ouvir minha gravação</button>
+ <button class="secondary" ${hasRec?'':'disabled'} onclick="downloadPracticeAudio()">⬇ Baixar gravação</button></div>
+ <p class="note-help" id="practiceStatus" role="status">${practiceRecording?'🔴 Gravando… máximo de 20 segundos.':hasRec?'✓ Gravação pronta para escutar e comparar.':'A gravação fica apenas neste aparelho durante a sessão, não no servidor.'}${!hasMic?' O navegador não disponibiliza gravação de microfone.':''}</p>
+ <div class="practice-divider"></div>
+ <h4>Comparar as palavras (experimental)</h4>
+ <p class="note-help">Opcional: ao tocar em Verificar, fale novamente. O reconhecimento em turco pode enviar sua voz ao serviço do navegador. Ele verifica palavras reconhecidas, <strong>não</strong> dá uma nota confiável de sotaque, sons ou entonação.</p>
+ <div class="btnrow"><button class="secondary" onclick="recognizePractice()">🗣️ Verificar palavras faladas</button></div>
+ <div id="practiceComparison" class="practice-comparison" aria-live="polite">${practiceComparisonHtml(target)}</div>
+ </section>`;
+}
+function practiceStatus(text){const el=document.getElementById('practiceStatus');if(el)el.textContent=text;}
+async function startPracticeRecording(){
+ if(practiceRecording)return;
+ const c=practiceTarget();if(!c)return;
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){notify('Seu navegador não permite gravar áudio aqui.','error');return;}
+ clearPracticeAudio();
+ try{
+  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+  if(!practiceOpen||String(practiceCardId)!==String(c.id)){stream.getTracks().forEach(t=>t.stop());return;}
+  practiceStream=stream;
+  const formats=['audio/webm;codecs=opus','audio/mp4','audio/webm','audio/ogg;codecs=opus'];
+  const mime=formats.find(type=>MediaRecorder.isTypeSupported(type));
+  practiceRecorder=new MediaRecorder(stream,mime?{mimeType:mime,audioBitsPerSecond:64000}:undefined);
+  const chunks=[];
+  const recorder=practiceRecorder;
+  recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data);};
+  recorder.onerror=()=>{releasePracticeStream();practiceRecording=false;practiceStatus('Não foi possível gravar o áudio.');};
+  recorder.onstop=()=>{
+   releasePracticeStream();practiceRecording=false;
+   if(recorder!==practiceRecorder)return;
+   const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});
+   if(blob.size<100){practiceStatus('Gravação vazia. Tente novamente.');render();return;}
+   practiceBlob=blob;practiceUrl=URL.createObjectURL(blob);render();
+  };
+  recorder.start();practiceRecording=true;render();
+  practiceTimer=setTimeout(()=>stopPracticeRecording(),20000);
+ }catch(err){releasePracticeStream();practiceRecording=false;
+  notify(err?.name==='NotAllowedError'?'Microfone não autorizado. Você pode habilitar nas permissões do site.':'Falha ao iniciar gravação.','error');
+ }
+}
+function stopPracticeRecording(){
+ if(practiceTimer){clearTimeout(practiceTimer);practiceTimer=null;}
+ if(practiceRecorder?.state==='recording'){try{practiceRecorder.stop()}catch(_e){releasePracticeStream();practiceRecording=false;render();}}
+ else{releasePracticeStream();practiceRecording=false;render();}
+}
+function playPracticeAudio(){
+ if(!practiceUrl){notify('Grave sua voz primeiro.','info');return;}
+ const a=new Audio(practiceUrl);a.play().catch(()=>notify('Não foi possível tocar a gravação.','error'));
+}
+function downloadPracticeAudio(){
+ if(!practiceBlob||!practiceUrl)return;
+ const ext=practiceBlob.type.includes('mp4')?'m4a':practiceBlob.type.includes('ogg')?'ogg':'webm';
+ const link=document.createElement('a');link.href=practiceUrl;link.download='minha-pronuncia-'+String(practiceCardId).replace(/[^A-Za-z0-9_-]/g,'')+'.'+ext;
+ document.body.append(link);link.click();link.remove();
+}
+function playCardById(id,slow=false){
+ const c=ALL_CARDS.find(x=>String(x.id)===String(id));if(!c)return;
+ // Chamada síncrona ao áudio para preservar gesto de toque em Android.
+ if(audioCatalog?.has(String(c.id))){
+  if(soundPlayer)soundPlayer.pause();
+  if(soundUrl){URL.revokeObjectURL(soundUrl);soundUrl=null;}
+  soundPlayer=new Audio('api/audio?card='+encodeURIComponent(c.id));soundPlayer.playbackRate=slow?0.78:1;
+  soundPlayer.play().catch(()=>notify('Não consegui reproduzir a referência.','error'));return;
+ }
+ speakTurkish(turkishText(c),slow);
+}
+function normalizeTurkish(v){return String(v||'').normalize('NFC').toLocaleLowerCase('tr-TR').replace(/[^a-zçğıöşü0-9\s]/gu,' ').replace(/\s+/g,' ').trim();}
+function practiceComparisonHtml(target){
+ if(practiceSpeechError)return `<p class="muted">${esc(practiceSpeechError)}</p>`;
+ if(!practiceTranscription)return '<p class="muted">Nenhuma verificação feita ainda.</p>';
+ const expected=normalizeTurkish(target).split(' ').filter(Boolean),heard=normalizeTurkish(practiceTranscription).split(' ').filter(Boolean);
+ const same=expected.join(' ')===heard.join(' ');
+ return `<div class="practice-compare-grid"><div><small>FRASE ESPERADA</small><strong lang="tr">${esc(target)}</strong></div><div><small>RECONHECIDO</small><strong lang="tr">${esc(practiceTranscription)}</strong></div></div>
+ <p class="${same?'practice-ok':'practice-tip'}">${same?'✓ O reconhecedor identificou as mesmas palavras. Compare agora os sons e o ritmo ouvindo as gravações.':'O reconhecedor identificou palavras diferentes. Ouça a referência e repita com calma. O reconhecimento também pode errar.'}</p>`;
+}
+async function recognizePractice(){
+ const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SpeechRecognition){notify('Reconhecimento de fala em turco não está disponível neste navegador. A gravação e a escuta continuam funcionando.','info',true);return;}
+ if(practiceRecording){notify('Pare a gravação antes de iniciar a verificação.','info');return;}
+ const accepted=await confirmAction('Este teste fará uma NOVA captação de voz. O reconhecimento do navegador pode enviar sua fala para um serviço externo. Nenhum áudio dessa verificação será guardado pela nossa aplicação. Deseja continuar?',{title:'Verificar palavras em turco',confirmText:'Aceitar e falar'});
+ if(!accepted)return;
+ try{
+  if(practiceRecognition){try{practiceRecognition.abort()}catch(_e){}}
+  const recognizer=new SpeechRecognition();practiceRecognition=recognizer;
+  recognizer.lang='tr-TR';recognizer.continuous=false;recognizer.interimResults=false;recognizer.maxAlternatives=1;
+  practiceTranscription='';practiceSpeechError='Escutando sua frase em turco…';
+  updatePracticeComparison();
+  recognizer.onresult=e=>{
+   if(practiceRecognition!==recognizer)return;
+   practiceTranscription=String(e.results?.[0]?.[0]?.transcript||'').trim();
+   practiceSpeechError=practiceTranscription?'':'O serviço não reconheceu nenhuma palavra.';
+   updatePracticeComparison();
+  };
+  recognizer.onerror=e=>{
+   if(practiceRecognition!==recognizer)return;
+   const msg=e.error==='not-allowed'?'Permissão de microfone negada.':e.error==='no-speech'?'Nenhuma fala detectada.':e.error==='language-not-supported'?'Turco indisponível neste serviço.':'Reconhecimento indisponível ('+String(e.error||'erro')+').';
+   practiceSpeechError=msg;updatePracticeComparison();
+  };
+  recognizer.start();
+ }catch(_e){practiceSpeechError='Não foi possível iniciar a verificação neste navegador.';updatePracticeComparison();}
+}
+function updatePracticeComparison(){const el=document.getElementById('practiceComparison'),c=practiceTarget();if(el&&c)el.innerHTML=practiceComparisonHtml(turkishText(c));}
+function libraryScreen(){
+ const files=audioCatalog?ALL_CARDS.filter(c=>audioCatalog.has(String(c.id))):[];
+ if(!audioCatalog)loadAudioCatalog().then(()=>{if(tab==='biblioteca')render()}).catch(()=>{});
+ files.sort((a,b)=>(a.aula||0)-(b.aula||0));
+ const rows=files.map(c=>`<div class="lessonrow library-row"><div><strong lang="tr">${esc(turkishText(c))}</strong><small>Aula ${esc(c.aula||'pessoal')} · ${esc(c.tipo==='vocabulario-inverso'?c.frente:c.verso)}</small></div><div class="btnrow"><button class="secondary" onclick="playCardById('${esc(c.id)}')">🔊 Ouvir</button><button class="secondary" onclick="openPractice('${esc(c.id)}')">🎙️ Treinar</button></div></div>`).join('');
+ return `<section class="panel"><h2>🔊 Minha biblioteca de pronúncia</h2><p class="muted">MP3s privados salvos na VPS: <strong>${files.length}</strong>. Escolha uma frase para ouvir e treinar sua própria fala.</p>${!audioCatalog?'<p>Carregando MP3s…</p>':files.length?rows:'<p>Você ainda não enviou MP3s de referência. Abra Flashcards e use “Enviar MP3 à VPS”.</p>'}</section>${practiceOpen&&practiceTarget()?`<section class="panel">${practiceWidget(practiceTarget())}</section>`:''}`;
 }
