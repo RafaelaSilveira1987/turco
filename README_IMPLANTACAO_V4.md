@@ -1,3 +1,25 @@
+# V4.2 — Correção definitiva de roteamento da API (Apache 405)
+
+**Falha observada em produção:** `PUT /api/state` respondia `405 Method Not Allowed`, `Allow: OPTIONS, HEAD, GET, POST`, com página HTML gerada pelo Apache. Isso significa que o método PUT não estava chegando à API PHP. O banco e o login estavam corretos, mas a importação não era persistida.
+
+**Correção aplicada:** o Dockerfile copia `apache-vhost.conf` como VirtualHost da aplicação. As regras de `/api/state` e `/api/logout` ficam diretamente no Apache, eliminando dependência de `.htaccess` (arquivo oculto que pode faltar num upload GitHub). O build executa `apache2ctl -t` e falha se houver erro de sintaxe. A API continua exigindo sessão, CSRF e revisão no PostgreSQL.
+
+**Para aplicar:** faça backup JSON da aba atual ANTES de atualizá-la; mantenha o JSON original em segurança. Suba na **raiz** do repositório `turco` todos os arquivos deste pacote, especialmente **`Dockerfile` e `apache-vhost.conf`**, sem subpasta. EasyPanel `rs-english → turkish-web` deve continuar usando Dockerfile e porta 80. Não altere `postgres-turco`, tabelas, usuário, senhas ou os serviços ingleses. Faça deploy **apenas** do `turkish-web`.
+
+**Testes essenciais após deploy:**
+
+- Abra uma aba anônima e acesse `https://turco.rsdigitallab.com/api/state`: deve responder `401` **sem** sessão. Respostas `405`, `404` ou `200` com HTML sinalizam falha no roteamento.
+- Sem login, `https://turco.rsdigitallab.com/data.js` deve retornar `401` (conteúdo privado não fica público).
+- Entre no aplicativo, importe o backup JSON, aguarde `✓ Salvo na VPS (revisão N)` com `N ≥ 1`. Em DevTools Network, `PUT /api/state` deve responder `200` com JSON. **Só depois** recarregue a página.
+- PostgreSQL: `SELECT u.username, COALESCE(p.revision,0) AS revision, p.updated_at FROM users u LEFT JOIN user_progress p ON p.user_id=u.id;` deve mostrar `revision ≥ 1`.
+- Faça logout e login, confirme que o progresso continua. Verifique caderno, conclusão de sessões e flashcards.
+
+**Segurança:** como o cabeçalho `Cookie` de uma sessão foi compartilhado durante o diagnóstico, após preservar/exportar dados locais, encerre e reinicie a sessão. Nunca compartilhe senhas, cookies, tokens CSRF ou JSON com dados pessoais em prints. Se o token continuar em uso após logout, invalide sessões no servidor.
+
+**Limitação conhecida:** MP3s anexados localmente via IndexedDB não são transferidos neste backup JSON. Não apague dados locais de um dispositivo com MP3s antes de salvá-los separadamente.
+
+---
+
 # V4.1 — Correção crítica de persistência após importar backup
 
 **Causa identificada no código:** a V4 mostrava o conteúdo importado antes de o servidor confirmar a gravação. Falhas HTTP (por exemplo 422/409/503) podiam deixar o progresso apenas na memória da aba.
